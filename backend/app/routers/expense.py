@@ -19,3 +19,9 @@ def create_expense(expense: ExpenseCreate, db: Session = Depends(get_db)):
     db.refresh(db_expense)
     return db_expense
 
+# GET ALL EXPENSES /expenses/
+@router.get("/", response_model=list[ExpenseResponse])
+def get_expenses(user_id: int, db: Session = Depends(get_db)):
+    # /expenses/?user_id=1
+    expenses = db.query(Expense).filter(Expense.user_id == user_id).all()
+    return expenses
