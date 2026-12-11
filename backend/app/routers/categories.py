@@ -35,3 +35,14 @@ def create_category(category: CategoryCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=409, detail="Error creating category")
     return db_category
+
+# GET ALL CATEGORIES /categories/
+@router.get("/", response_model=list[CategoryResponse])
+def get_categories(user_id: int,db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    categories = db.query(Category).filter(Category.user_id == user_id).all()
+    if not categories:
+        raise HTTPException(status_code=404, detail="No categories found for the user")
+    return categories
