@@ -1,0 +1,37 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+
+from app.database import get_db
+from app.models.category import Category
+from app.models.user import User
+from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
+
+router=APIRouter(
+    prefix="/categories",
+    tags=["Categories"]
+)
+
+# CREATE CATEGORY /categories/
+@router.post("/", response_model=CategoryResponse, status_code=201)
+def create_category(category: CategoryCreate, db: Session = Depends(get_db)):
+    # Check if the user exists
+    user = db.query(User).filter(User.id == category.user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check duplicate category
+    existing_category = db.query(Category).filter(Category.user_id == category.user_id, Category.name == category.name).first()
+    if existing_category:
+        raise HTTPException(status_code=409, detail="Category with this name already exists for the user")
+
+    # Create the category
+    db_category = Category(**category.model_dump())
+    try:
+        db.add(db_category)
+        db.commit()
+        db.refresh(db_category)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Error creating category")
+    return db_category
