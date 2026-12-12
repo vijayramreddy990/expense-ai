@@ -46,3 +46,14 @@ def get_categories(user_id: int,db: Session = Depends(get_db)):
     if not categories:
         raise HTTPException(status_code=404, detail="No categories found for the user")
     return categories
+
+# GET CATEGORY BY ID /categories/{category_id}
+@router.get("/{category_id}", response_model=CategoryResponse)
+def get_category(category_id: int,user_id: int, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    category = db.query(Category).filter(Category.id == category_id, Category.user_id == user_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return category
