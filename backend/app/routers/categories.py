@@ -57,3 +57,30 @@ def get_category(category_id: int,user_id: int, db: Session = Depends(get_db)):
     if not category:
         raise HTTPException(status_code=404, detail="Category not found")
     return category
+
+# UPDATE CATEGORY /categories/{category_id}
+@router.put("/{category_id}", response_model=CategoryResponse)
+def update_category(category_id: int, user_id: int, category_update: CategoryUpdate, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    category = db.query(Category).filter(Category.id == category_id, Category.user_id == user_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+    
+    # Check for duplicate category name
+    existing_category = db.query(Category).filter(Category.user_id == user_id, Category.name == category_update.name, Category.id != category_id).first()
+    if existing_category:   
+        raise HTTPException(status_code=409, detail="Category with this name already exists for the user")
+
+    # Update the category
+    category.name = category_update.name
+
+    try:
+        db.commit()
+        db.refresh(category)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Error updating category")
+    return category
