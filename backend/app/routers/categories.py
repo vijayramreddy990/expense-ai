@@ -84,3 +84,23 @@ def update_category(category_id: int, user_id: int, category_update: CategoryUpd
         db.rollback()
         raise HTTPException(status_code=409, detail="Error updating category")
     return category
+
+# DELETE CATEGORY /categories/{category_id}
+@router.delete("/{category_id}")
+def delete_category(category_id: int, user_id: int, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    category = db.query(Category).filter(Category.id == category_id, Category.user_id == user_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+    
+    # PREVENT DELETION IF CATEGORY IS BEING USED
+    if category.expenses or category.budgets:
+        raise HTTPException(status_code=409, detail="Cannot delete category that is being used by expenses")
+
+    db.delete(category)
+    db.commit()
+
+    return {'detail': "Category deleted successfully"}
