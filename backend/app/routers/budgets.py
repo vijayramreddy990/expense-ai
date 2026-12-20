@@ -48,3 +48,14 @@ def create_budget(budget: BudgetCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Error creating budget")
     return new_budget
+
+# GET ALL BUDGETS FOR A USER /budgets/
+@router.get("/", response_model=list[BudgetResponse])
+def get_all_budgets(user_id: int, db: Session = Depends(get_db)):
+    # Check if the user exists
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
+    budgets = db.query(Budget).filter(Budget.user_id == user_id).all()
+    return budgets
