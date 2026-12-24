@@ -59,3 +59,40 @@ def get_all_budgets(user_id: int, db: Session = Depends(get_db)):
     
     budgets = db.query(Budget).filter(Budget.user_id == user_id).all()
     return budgets
+
+# GET A BUDGET BY ID /budgets/{budget_id}
+@router.get("/{budget_id}", response_model=BudgetResponse)
+def get_budget_by_id(budget_id: int, user_id: int ,db: Session = Depends(get_db)):
+    # Check if the user exists
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # Check if the budget exists for the user
+    budget = db.query(Budget).filter(Budget.id == budget_id, Budget.user_id == user_id).first()
+    if not budget:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Budget not found for the user")
+    return budget
+
+# Update an existing budget /budgets/{budget_id}
+@router.put("/{budget_id}", response_model=BudgetResponse)
+def update_budget(budget_id: int, user_id: int, budget_data: BudgetUpdate, db: Session = Depends(get_db)):
+    # Check if the user exists
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # Check if the budget exists for the user
+    budget = db.query(Budget).filter(Budget.id == budget_id, Budget.user_id == user_id).first()
+    if not budget:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Budget not found for the user")
+
+    # Update the budget
+    budget.amount = budget_data.amount
+    try:
+        db.commit()
+        db.refresh(budget)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Error updating budget")
+    return budget
