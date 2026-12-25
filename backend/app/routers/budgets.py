@@ -96,3 +96,25 @@ def update_budget(budget_id: int, user_id: int, budget_data: BudgetUpdate, db: S
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Error updating budget")
     return budget
+
+# Delete an existing budget
+@router.delete("/{budget_id}")
+def delete_budget(budget_id: int, user_id: int, db: Session = Depends(get_db)):
+    # Check if the user exists
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # Check if the budget exists for the user
+    budget = db.query(Budget).filter(Budget.id == budget_id, Budget.user_id == user_id).first()
+    if not budget:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Budget not found for the user")
+
+    # Delete the budget
+    try:
+        db.delete(budget)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Error deleting budget")
+    return {"message": "Budget deleted successfully"}
