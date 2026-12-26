@@ -4,13 +4,14 @@ from sqlalchemy import text
 from app.database import engine, Base
 from app import models
 from app.database import get_db
-from app.routers import expense, user, categories
+from app.routers import expense, user, categories, budgets
 
 app = FastAPI(title='Expense Management API', version='1.0.0')
 
 app.include_router(expense.router)
 app.include_router(user.router)
 app.include_router(categories.router)
+app.include_router(budgets.router)
 
 
 @app.on_event("startup")

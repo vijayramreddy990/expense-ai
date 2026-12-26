@@ -28,7 +28,7 @@ def create_budget(budget: BudgetCreate, db: Session = Depends(get_db)):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found for the user")
         
     # Check for duplicate budget for the same month and year
-    existing_budget = db.query(Budget).filter(Budget.user_id == budget.user_id, Budget.category_id == budget.ctegory_id, Budget.month == budget.month, Budget.year == budget.year).first()
+    existing_budget = db.query(Budget).filter(Budget.user_id == budget.user_id, Budget.category_id == budget.category_id, Budget.month == budget.month, Budget.year == budget.year).first()
     if existing_budget:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Budget for this month and year already exists for the user")
     
